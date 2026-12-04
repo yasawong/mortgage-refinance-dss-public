@@ -1,0 +1,178 @@
+erDiagram
+    banks {
+        varchar bank_code PK
+        varchar bank_name
+        text website_url
+        text contact_information
+        tinyint active_status
+    }
+    reference_rates {
+        varchar reference_rate_code PK
+        varchar bank_code FK
+        varchar rate_type
+        double rate_value_percent
+        date effective_date
+        text source_url
+        date data_collected_date
+    }
+    package_groups {
+        varchar group_code PK
+        varchar bank_code FK
+        varchar group_name
+        varchar loan_category
+        text description
+        tinyint active_status
+    }
+    refinance_packages {
+        varchar package_code PK
+        varchar group_code FK
+        varchar package_name
+        double eir_percent
+        double minimum_loan_amount_baht
+        double maximum_loan_amount_baht
+        double maximum_ltv_percent
+        int maximum_term_months
+        int maximum_borrower_age_at_end
+        tinyint accepts_home_loan
+        tinyint accepts_multipurpose_loan
+        tinyint accepts_top_up_loan
+        tinyint mrta_required
+        date effective_date
+        date expiry_date
+        text source_url
+        date data_collected_date
+        text notes
+        tinyint active_status
+        double low_payment_per_million_baht
+        int low_payment_months
+    }
+    package_interest_tiers {
+        varchar rate_tier_code PK
+        varchar package_code FK
+        varchar loan_type
+        int start_month
+        int end_month
+        varchar rate_type
+        varchar reference_rate_name
+        varchar reference_rate_code FK
+        double spread_percent
+        double effective_rate_percent
+        text notes
+    }
+    package_promotions {
+        varchar promotion_code PK
+        varchar package_code FK
+        varchar promotion_type
+        varchar calculation_method
+        double promotion_value
+        double maximum_benefit_baht
+        text condition_text
+        text description
+        date start_date
+        date end_date
+        int clawback_months
+        text source_url
+        tinyint active_status
+    }
+    package_eligibility_rules {
+        varchar rule_code PK
+        varchar package_code FK
+        varchar rule_type
+        varchar operator
+        text rule_value
+        varchar unit
+        text description
+        text source_url
+        tinyint active_status
+    }
+    historical_package_rates {
+        varchar snapshot_code PK
+        varchar package_code FK
+        date snapshot_date
+        double eir_percent
+        double year1_average_rate_percent
+        double year2_average_rate_percent
+        double year3_average_rate_percent
+        text source_url
+    }
+    borrowers {
+        int borrower_id PK
+        varchar borrower_name
+        int age
+        double monthly_income
+        double other_debt_payment
+        double maximum_affordable_payment
+        double property_appraised_value
+        int expected_holding_months
+        datetime created_at
+    }
+    existing_loans {
+        int loan_id PK
+        int borrower_id FK
+        varchar loan_type
+        varchar current_bank_code FK
+        double outstanding_balance
+        double current_interest_rate
+        double current_monthly_payment
+        int remaining_months
+        datetime created_at
+    }
+    retention_offers {
+        int retention_id PK
+        int borrower_id FK
+        varchar current_bank_code FK
+        double home_rate
+        double multipurpose_rate
+        int term_months
+        double upfront_fee
+        double cashback
+        text notes
+        datetime created_at
+    }
+    analysis_runs {
+        int analysis_id PK
+        int borrower_id FK
+        int comparison_months
+        int new_term_months
+        double mortgage_fee_percent
+        double stamp_duty_percent
+        double appraisal_fee_baht
+        double mrta_premium_baht
+        tinyint exclude_mrta_required
+        double dsr_limit_percent
+        datetime analysis_date
+    }
+    analysis_results {
+        int result_id PK
+        int analysis_id FK
+        varchar option_code
+        text option_name
+        varchar bank_code FK
+        varchar scenario_type
+        double first_monthly_payment
+        double max_monthly_payment
+        double interest_cost
+        double upfront_cost
+        double ending_balance
+        double economic_cost
+        int break_even_month
+        tinyint eligible
+        text reason
+        int rank_number
+        text practical_recommendation
+    }
+    banks ||--o{ reference_rates : "bank_code"
+    banks ||--o{ package_groups : "bank_code"
+    package_groups ||--o{ refinance_packages : "group_code"
+    refinance_packages ||--o{ package_interest_tiers : "package_code"
+    reference_rates |o--o{ package_interest_tiers : "reference_rate_code"
+    refinance_packages ||--o{ package_promotions : "package_code"
+    refinance_packages ||--o{ package_eligibility_rules : "package_code"
+    refinance_packages ||--o{ historical_package_rates : "package_code"
+    borrowers ||--o{ existing_loans : "borrower_id"
+    banks ||--o{ existing_loans : "current_bank_code"
+    borrowers ||--o{ retention_offers : "borrower_id"
+    banks ||--o{ retention_offers : "current_bank_code"
+    borrowers ||--o{ analysis_runs : "borrower_id"
+    analysis_runs ||--o{ analysis_results : "analysis_id"
+    banks |o--o{ analysis_results : "bank_code"

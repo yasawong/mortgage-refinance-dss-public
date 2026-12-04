@@ -1,0 +1,65 @@
+name: Self-test
+
+on:
+  push:
+    branches: [main]   # other branches are checked through their pull request (was running twice)
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+        mysql-version: ["8.4"]        # the version the team installs
+        include:
+          - python-version: "3.12"
+            mysql-version: "8.0"      # oldest supported family
+    services:
+      mysql:
+        image: mysql:${{ matrix.mysql-version }}
+        env:
+          MYSQL_ROOT_PASSWORD: ci_only_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_only_password"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      # Throw-away MySQL inside GitHub Actions only (not a real password). Locally the program uses db_config.ini.
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: "3306"
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ci_only_password
+      MYSQL_DATABASE: refinance_dss
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile every module (GUI included)
+        run: python -m py_compile main.py app/*.py tests/*.py tools/*.py
+      - name: Virtual screen for the GUI smoke check
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Run the 33 system checks
+        run: xvfb-run -a python main.py --check
+      - name: SQL insights run on the master data
+        run: |
+          python main.py --import data/final_refinance_master_data.xlsx
+          # cp1252: like a pipe on Windows, which has no Thai (main.py prints UTF-8 anyway)
+          PYTHONIOENCODING=cp1252 python main.py --insights > insight_report.txt
+      - name: Backup file loads with the standard mysql client
+        run: |
+          python main.py --dump backups/ci_dump.sql
+          mysql -h 127.0.0.1 -uroot -pci_only_password -e "DROP DATABASE refinance_dss"
+          mysql -h 127.0.0.1 -uroot -pci_only_password --default-character-set=utf8mb4 < backups/ci_dump.sql
+          mysql -h 127.0.0.1 -uroot -pci_only_password -e "SELECT COUNT(*) AS packages FROM refinance_dss.refinance_packages"
+      - uses: actions/upload-artifact@v4
+        if: matrix.python-version == '3.12' && matrix.mysql-version == '8.4'
+        with:
+          name: insight-report
+          path: insight_report.txt

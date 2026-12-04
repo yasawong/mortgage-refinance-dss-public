@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && if command -v python >/dev/null 2>&1; then python tools/ai_check_hook.py; else python3 tools/ai_check_hook.py; fi",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
+  }
+}

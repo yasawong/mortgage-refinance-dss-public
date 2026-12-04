@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+refinance.db
+*.db
+# MySQL connection settings and password of each computer
+db_config.ini
+logs/*.log
+backups/
+
+# database dumps may contain borrower data; keep only the schema file
+*.sql
+!docs/schema.sql
+insight_report.txt
+
+# borrower data exported from the Google Form (personal data)
+*.csv
+
+# Claude Code: per-computer settings and the self-test hook state
+.claude/settings.local.json
+.claude/ai_check_state.json
